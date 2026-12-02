@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Um percurso interativo e fictício do voucher de Wi-Fi ao painel de sessões de um café.">
+  <title>WireFi · Demonstração de acesso por voucher</title>
+  <style>
+    :root {
+      --ink: #173e39; --deep: #143f39; --muted: #546964; --mint: #bde7be;
+      --page: #f5f3ed; --white: #fffefa; --line: #d4dbd1; --soft: #edf3eb;
+      --sans: "DM Sans", "Segoe UI", Arial, sans-serif;
+      --serif: "Baskervville", Georgia, "Times New Roman", serif;
+      --mono: "IBM Plex Mono", Consolas, monospace;
+      font-family: var(--sans); color: var(--ink); background: var(--page);
+    }
+    *, *::before, *::after {box-sizing: border-box}
+    body {margin: 0; min-width: 280px}
+    button, input, select {font: inherit}
+    button, select {cursor: pointer}
+    button {border: 0}
+    button:focus-visible, select:focus-visible, input:focus-visible, [tabindex="-1"]:focus-visible {
+      outline: 3px solid #3371a0; outline-offset: 3px;
+    }
+    [hidden] {display: none !important}
+    .wrap {max-width: 1120px; padding: 0 36px; margin: auto}
+    .topbar {border-bottom: 1px solid var(--line)}
+    .bar {height: 68px; display: flex; align-items: center; justify-content: space-between}
+    .brand {font-size: 25px; font-weight: 730; letter-spacing: -1.6px; display: flex; align-items: center; gap: 8px}
+    .wifi {display: inline-flex; align-items: flex-end; gap: 3px; transform: skewX(-12deg); padding: 0 2px 1px 0}
+    .wifi i {background: #28765e; border-radius: 2px; width: 5px; height: 9px}
+    .wifi i:nth-child(2) {height: 15px}
+    .wifi i:nth-child(3) {height: 21px}
+    .demo-note {color: var(--muted); font-size: 13px; display: inline-flex; gap: 8px; align-items: center}
+    .demo-note::before {content:""; width: 7px; height: 7px; background: #44805d; border-radius: 50%}
+    .intro {padding: 43px 0 30px}
+    h1,h2,h3,p {margin: 0}
+    h1 {font-family: var(--serif); font-weight: 400; font-size: clamp(38px,5vw,66px); line-height: 1.04; letter-spacing: -.055em}
+    .intro p {margin-top: 12px; color: var(--muted); font-size: clamp(15px,1.5vw,18px); line-height: 1.55; max-width: 680px}
+    .workspace {display: grid; grid-template-columns: minmax(0,.84fr) minmax(0,1.16fr); gap: 22px; align-items: stretch}
+    .card {min-width: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--white); overflow: hidden}
+    .cafe {min-height: 144px; padding: 26px 28px; position: relative; isolation: isolate; display: flex; justify-content: flex-end; flex-direction: column; background: var(--deep); color: #faf9e7; overflow: hidden}
+    .cafe h2,.panel h2 {font-size: clamp(28px,3.1vw,40px); font-family: var(--serif); font-weight: 400; letter-spacing: -.045em; line-height: 1.05}
+    .eyebrow {font-size: 10px; font-family: var(--mono); line-height: 1.4; font-weight: 600; letter-spacing: .12em; text-transform: uppercase}
+    .cafe .eyebrow {color: var(--mint); margin-bottom: 8px}
+    .landscape {position:absolute; inset: 0 0 0 48%; z-index:-1; overflow: hidden}
+    .sun {position:absolute; inset: 32% 13% auto auto; width: 31px; height: 31px; background: #e9ca84; border-radius:50%}
+    .hill {position:absolute; width: 360px; height: 290px; border: 1px solid #83bfb0; border-radius: 50%; transform: rotate(-21deg); top: 64%; left: -55%}
+    .hill:nth-child(3) {top:72%; left:-56%}
+    .hill:nth-child(4) {top:80%; left:-57%}
+    .hill:nth-child(5) {width:260px; height:220px; top:51%; left:46%; border-color:#82b898}
+    .hill:nth-child(6) {width:260px; height:220px; top:60%; left:47%; border-color:#82b898}
+    .hill:nth-child(7) {width:260px; height:220px; top:69%; left:48%; border-color:#82b898}
+    .visitor-body, .panel {padding: 25px 28px 27px}
+    .visitor-body h3 {font-size: 20px; font-weight: 650; letter-spacing: -.025em; line-height: 1.3}
+    .help {color: var(--muted); font-size: 14px; line-height: 1.55; margin-top: 6px}
+    label {display:block; font-weight: 650; font-size: 13px}
+    form {margin-top: 19px}
+    .code {width: 100%; margin: 7px 0 12px; border: 1px solid #96a89d; border-radius: 8px; padding: 11px 13px; background: var(--white); color: var(--ink); font: 600 17px/1.2 var(--mono); letter-spacing: .08em}
+    .code[aria-invalid="true"] {border-color: #9d392e}
+    .error {color:#893227; font-size: 13px; margin: -3px 0 11px}
+    .cta {width: 100%; min-height: 44px; padding: 10px 15px; display: flex; align-items: center; justify-content: space-between; border-radius: 8px; color: #fffefa; background: var(--deep); font-weight: 650; text-align:left}
+    .cta:hover {background:#215b4f}
+    .arrow {font-size:21px; line-height:1}
+    .panel {border-top: 3px solid #81a58e; display:flex; flex-direction:column}
+    .panel .eyebrow {color: #4f6e5a; margin-bottom: 7px}
+    .tenant {display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 23px 0 21px; padding: 14px 0; border-block: 1px solid var(--line)}
+    .tenant select {max-width: 66%; background: var(--soft); border: 1px solid #cbd9ca; border-radius: 7px; color: var(--ink); padding: 8px 5px 8px 10px; font-weight: 600; font-size: 13px}
+    .list-title {font-size: 16px; display:flex; align-items: baseline; gap:8px; font-weight: 650; letter-spacing: -.015em}
+    .count {padding: 2px 7px; border-radius: 12px; font: 600 12px/1.25 var(--mono); background: var(--soft); color: var(--deep)}
+    .empty {display:flex; justify-content:center; align-items:center; flex-direction:column; gap: 7px; border: 1px dashed #bac9bc; border-radius: 10px; text-align:center; padding: 18px 14px; min-height: 104px; margin: 12px 0 0; background: #f8f9f2}
+    .empty strong {font-size:15px}
+    .empty span {color:var(--muted); font-size:13px; line-height:1.4}
+    .session-row {margin-top: 12px; border: 1px solid #c5d9c8; border-left: 4px solid #528a6e; background: #f1f6ee; border-radius: 9px; padding: 15px}
+    .session-head {display:flex; align-items:center; justify-content:space-between; gap: 8px; flex-wrap: wrap}
+    .session-head strong,.receipt strong {font: 600 16px var(--mono)}
+    .online {font-size:12px; font-weight: 650; color:#235a3b; background:#d9eeda; padding: 3px 8px; border-radius: 16px}
+    .session-line {color:var(--muted); font-size:13px; margin: 8px 0}
+    .text-button {font-size:13px; color:var(--deep); background:transparent; padding: 6px 0; font-weight: 600; text-decoration:underline; text-underline-offset: 3px; min-height: 30px}
+    .text-button:hover {color:#477b51}
+    .panel-foot {margin-top:auto; padding-top: 15px; font-size: 12px; line-height: 1.5; color:var(--muted)}
+    .receipt {margin:16px 0 8px; background: var(--soft); border-radius:8px; padding: 12px; display: flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 6px; font-size:13px}
+    .end {display:flex; justify-content:space-between; align-items:center; gap:16px; padding:18px 0 28px}
+    .end p {font-size:12px; color:var(--muted); line-height:1.5}
+    .end button {flex-shrink:0}
+    .sr-only {position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+    @media(max-width:730px){
+      .wrap {padding:0 18px; max-width:535px}.bar{height:55px}.intro{padding:28px 0 22px}
+      .workspace {grid-template-columns: 1fr; gap:16px}.cafe{min-height:130px}
+      .cafe,.visitor-body,.panel {padding-inline:21px}.panel{padding-top:23px}
+      .end {align-items:flex-start; padding-top:12px}.end p{margin-top:5px}
+    }
+    @media(max-width:355px){.end,.tenant{align-items:flex-start; flex-direction:column; gap:7px}.tenant select{max-width:100%}.cafe,.visitor-body,.panel{padding-inline:16px}.demo-note{font-size:11px}}
+  </style>
+</head>
+<body>
+  <header class="topbar"><div class="wrap bar">
+    <span class="brand"><span class="wifi" aria-hidden="true"><i></i><i></i><i></i></span>WireFi</span>
+    <span class="demo-note">Demonstração local</span>
+  </div></header>
+  <main class="wrap">
+    <header class="intro">
+      <h1>Do voucher à sessão.</h1>
+      <p>Entre no Wi-Fi de um café fictício e acompanhe a sessão pelo painel da empresa.</p>
+    </header>
+    <noscript><p>Ative o JavaScript no navegador para experimentar esta demonstração.</p></noscript>
+    <div class="workspace">
+      <section class="card" aria-labelledby="cafe-name">
+        <header class="cafe">
+          <div class="landscape" aria-hidden="true"><i class="sun"></i><i class="hill"></i><i class="hill"></i><i class="hill"></i><i class="hill"></i><i class="hill"></i><i class="hill"></i></div>
+          <p class="eyebrow">Portal do visitante</p><h2 id="cafe-name">Café Aurora</h2>
+        </header>
+        <div class="visitor-body">
+          <div id="entry">
+            <h3>Acesse o Wi-Fi de visitantes</h3>
+            <p class="help" id="voucher-help">Use o voucher de exemplo <b>DEMO-4821</b>.</p>
+            <form id="login" novalidate>
+              <label for="voucher">Código do voucher</label>
+              <input class="code" id="voucher" value="DEMO-4821" autocomplete="off" spellcheck="false" aria-describedby="voucher-help voucher-error">
+              <p id="voucher-error" class="error" hidden>Use DEMO-4821 para testar o acesso.</p>
+              <button class="cta" type="submit">Conectar com voucher <span class="arrow" aria-hidden="true">→</span></button>
+            </form>
+          </div>
+          <div id="connected" hidden>
+            <h3 id="connected-title" tabindex="-1">Acesso liberado</h3>
+            <p class="help">Sua sessão de demonstração está ativa no Café Aurora.</p>
+            <div class="receipt"><span>Sessão do visitante</span><strong>WF-4821</strong></div>
+            <button id="disconnect" class="text-button" type="button">Desconectar visitante</button>
+          </div>
+        </div>
+      </section>
+      <section class="card panel" aria-labelledby="panel-title">
+        <p class="eyebrow">Visão da empresa</p><h2 id="panel-title">Painel de sessões</h2>
+        <div class="tenant">
+          <label for="tenant">Empresa selecionada</label>
+          <select id="tenant"><option value="aurora">Café Aurora</option><option value="brisa">Estúdio Brisa</option></select>
+        </div>
+        <h3 class="list-title">Sessões ativas <span class="count" id="count">0</span></h3>
+        <div id="empty" class="empty"><strong>Nenhuma sessão ativa</strong><span id="empty-hint">Conecte o visitante com o voucher para começar.</span></div>
+        <div id="session" class="session-row" hidden>
+          <div class="session-head"><strong>WF-4821</strong><span class="online">Ativa</span></div>
+          <p class="session-line">Café Aurora · Voucher · Entrada às 10h42</p>
+          <button id="revoke" class="text-button" type="button">Encerrar sessão</button>
+        </div>
+        <p class="panel-foot">Alterne a empresa para conferir quais sessões aparecem em cada painel.</p>
+      </section>
+    </div>
+    <footer class="end"><p>Interface ilustrativa com dados fictícios. A conexão é simulada neste navegador.</p><button id="reset" class="text-button" type="button">Reiniciar demonstração</button></footer>
+    <p id="status" class="sr-only" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+    const byId = id => document.getElementById(id);
+    const voucher = byId("voucher");
+    const company = byId("tenant");
+    let activeSession = null;
+
+    function showState(message) {
+      const visibleSession = activeSession?.company === company.value;
+      byId("count").textContent = visibleSession ? "1" : "0";
+      byId("session").hidden = !visibleSession;
+      byId("empty").hidden = visibleSession;
+      byId("empty-hint").textContent = company.value === "aurora"
+        ? "Conecte o visitante com o voucher para começar."
+        : "Ainda não há visitantes conectados ao Estúdio Brisa.";
+      byId("entry").hidden = Boolean(activeSession);
+      byId("connected").hidden = !activeSession;
+      byId("status").textContent = message;
+    }
+
+    function clearError() {
+      voucher.removeAttribute("aria-invalid");
+      byId("voucher-error").hidden = true;
+    }
+
+    function endSession() {
+      activeSession = null;
+      clearError();
+      showState("Sessão de demonstração encerrada.");
+      voucher.focus();
+    }
+
+    byId("login").addEventListener("submit", event => {
+      event.preventDefault();
+      if (voucher.value.trim().toUpperCase() !== "DEMO-4821") {
+        byId("voucher-error").hidden = false;
+        voucher.setAttribute("aria-invalid", "true");
+        byId("status").textContent = "Voucher inválido. Use DEMO-4821.";
+        voucher.focus();
+        return;
+      }
+      clearError();
+      activeSession = {company: "aurora"};
+      showState("Acesso liberado. Sessão WF-4821 criada para o Café Aurora.");
+      byId("connected-title").focus();
+    });
+    company.addEventListener("change", () => {
+      const total = activeSession?.company === company.value ? "Uma sessão ativa." : "Nenhuma sessão ativa.";
+      showState(company.selectedOptions[0].textContent + ". " + total);
+    });
+    byId("disconnect").addEventListener("click", endSession);
+    byId("revoke").addEventListener("click", endSession);
+    voucher.addEventListener("input", clearError);
+    byId("reset").addEventListener("click", () => {
+      activeSession = null;
+      company.value = "aurora";
+      voucher.value = "DEMO-4821";
+      clearError();
+      showState("Demonstração reiniciada.");
+      voucher.focus();
+    });
+  </script>
+</body>
+</html>
